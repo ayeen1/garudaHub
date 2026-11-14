@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Proyek') - Garuda-Hub</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <script src="{{ asset('js/app.js') }}" defer></script>
 </head>
 <body>
 <header>
@@ -16,7 +17,9 @@
                     @if (auth()->user()->role === 'client')
                         <a href="{{ route('projects.create') }}">Pasang Proyek</a>
                     @endif
-                    @if (auth()->user()->role !== 'admin')
+                    @if (auth()->user()->role === 'admin')
+                        <a href="{{ route('admin.index') }}">Admin</a>
+                    @else
                         <a href="{{ route('dashboard') }}">Dasbor</a>
                     @endif
                     <span>{{ auth()->user()->name }} ({{ auth()->user()->role }})</span>
