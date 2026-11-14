@@ -1,5 +1,6 @@
 # Garuda-Hub (versi Laravel)
 
+Dikerjakan oleh: NARENDRA WISNU MAHAPUTRA (252410102083) - Pemrograman Berbasis Web
 Refactor aplikasi lelang proyek IT **Garuda-Hub** dari PHP native satu file (`src/index.php`) menjadi aplikasi **Laravel** dengan pola **MVC** dan **Eloquent ORM**.
 
 Klien memasang proyek, developer mengajukan penawaran (bid), lalu klien memilih satu pemenang. Admin mengelola user dan proyek.
