@@ -6,18 +6,24 @@ use App\Http\Controllers\ProjectController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ProjectController::class, 'index'])->name('projects.index');
+
+// grup khusus klien
 Route::middleware(['auth', 'role:client'])->group(function () {
     Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
+    Route::post('/projects/{project}/bids/{bid}/pick', [BidController::class, 'pick'])   // ← baru
+        ->scopeBindings()
+        ->name('bids.pick');
 });
 
+Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
 
+// khusus developer
 Route::post('/projects/{project}/bids', [BidController::class, 'store'])
     ->middleware(['auth', 'role:developer'])
     ->name('bids.store');
 
-Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
-
+// khusus tamu
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);

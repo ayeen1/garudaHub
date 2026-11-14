@@ -34,6 +34,9 @@
     @endif
 </article>
 
+@php($pemilik = auth()->check() && auth()->id() === $project->client_id)
+@php($bisaPilih = $pemilik && $project->winning_bid_id === null)
+
 <section class="card" aria-labelledby="judul-penawaran">
     <h2 id="judul-penawaran">Penawaran ({{ $project->bids->count() }})</h2>
 
@@ -48,6 +51,9 @@
                     <th scope="col">Harga</th>
                     <th scope="col">Durasi</th>
                     <th scope="col">Proposal</th>
+                    @if ($bisaPilih)
+                        <th scope="col">Aksi</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -63,12 +69,21 @@
                         <td>Rp {{ number_format($bid->price, 0, ',', '.') }}</td>
                         <td>{{ $bid->duration_days }} hari</td>
                         <td>{{ $bid->proposal }}</td>
+                        @if ($bisaPilih)
+                            <td>
+                                <form class="inline" method="POST" action="{{ route('bids.pick', [$project, $bid]) }}">
+                                    @csrf
+                                    <button class="sm" type="submit">Pilih</button>
+                                </form>
+                            </td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>
         </table>
     @endif
 </section>
+
 @auth
     @if (auth()->user()->role === 'developer')
         @php($sudahBid = $project->bids->contains('developer_id', auth()->id()))
