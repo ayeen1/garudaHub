@@ -14,7 +14,10 @@
                 <a href="{{ route('projects.index') }}">Proyek</a>
                 @auth
                     @if (auth()->user()->role === 'client')
-                    <a href="{{ route('projects.create') }}">Pasang Proyek</a>
+                        <a href="{{ route('projects.create') }}">Pasang Proyek</a>
+                    @endif
+                    @if (auth()->user()->role !== 'admin')
+                        <a href="{{ route('dashboard') }}">Dasbor</a>
                     @endif
                     <span>{{ auth()->user()->name }} ({{ auth()->user()->role }})</span>
                     <form class="inline" method="POST" action="{{ route('logout') }}">
