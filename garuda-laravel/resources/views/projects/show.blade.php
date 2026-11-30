@@ -33,10 +33,69 @@
             (Rp {{ number_format($project->winningBid->price, 0, ',', '.') }})
         </p>
     @endif
+
+    @if (auth()->check() && auth()->id() === $project->client_id)
+        <div class="aksi">
+            @if ($project->winning_bid_id === null)
+                <a class="btn sm sec" href="{{ route('projects.edit', $project) }}">Ubah Proyek</a>
+            @endif
+            <form class="inline" method="POST" action="{{ route('projects.destroy', $project) }}"
+                  data-confirm="Hapus proyek {{ $project->title }}? Semua penawaran dan ratingnya ikut terhapus.">
+                @csrf
+                @method('DELETE')
+                <button class="sm danger" type="submit">Hapus Proyek</button>
+            </form>
+        </div>
+    @endif
 </article>
 
 @php($pemilik = auth()->check() && auth()->id() === $project->client_id)
 @php($bisaPilih = $pemilik && $project->winning_bid_id === null)
+
+@if ($project->winningBid)
+    <section class="card" aria-labelledby="judul-rating">
+        <h2 id="judul-rating">Rating Developer</h2>
+
+        @if ($project->rating)
+            <p>
+                <span class="bintang" aria-hidden="true">{{ str_repeat('★', $project->rating->score) }}{{ str_repeat('☆', 5 - $project->rating->score) }}</span>
+                <strong>{{ $project->rating->score }}/5</strong>
+                untuk {{ $project->winningBid->developer->name }}
+            </p>
+            @if ($project->rating->comment)
+                {{-- ulasan ditulis klien, tetap pakai {{ }} supaya aman dari XSS --}}
+                <blockquote class="deskripsi">{{ $project->rating->comment }}</blockquote>
+            @endif
+        @elseif ($pemilik)
+            <p class="muted">Proyek sudah ada pemenangnya. Beri rating untuk {{ $project->winningBid->developer->name }}.</p>
+
+            <form method="POST" action="{{ route('ratings.store', $project) }}" novalidate>
+                @csrf
+
+                <label for="score">Rating</label>
+                <select id="score" name="score" required>
+                    <option value="">Pilih bintang</option>
+                    @for ($i = 5; $i >= 1; $i--)
+                        <option value="{{ $i }}" @selected(old('score') == $i)>{{ str_repeat('★', $i) }} ({{ $i }})</option>
+                    @endfor
+                </select>
+                @error('score')
+                    <p class="flash err" role="alert">{{ $message }}</p>
+                @enderror
+
+                <label for="comment">Ulasan (opsional)</label>
+                <textarea id="comment" name="comment" maxlength="1000">{{ old('comment') }}</textarea>
+                @error('comment')
+                    <p class="flash err" role="alert">{{ $message }}</p>
+                @enderror
+
+                <p><button type="submit">Kirim Rating</button></p>
+            </form>
+        @else
+            <p class="muted">Klien belum memberi rating untuk developer proyek ini.</p>
+        @endif
+    </section>
+@endif
 
 <section class="card" aria-labelledby="judul-penawaran">
     <h2 id="judul-penawaran">Penawaran ({{ $project->bids->count() }})</h2>
@@ -63,6 +122,11 @@
                     <tr @class(['winner' => $menang])>
                         <td>
                             {{ $bid->developer->name }}
+                            @if ($bid->developer->ratings_received_count > 0)
+                                <span class="rating-avg" title="Rata-rata rating dari {{ $bid->developer->ratings_received_count }} proyek">
+                                    ★ {{ number_format($bid->developer->ratings_received_avg_score, 1, ',', '.') }}
+                                </span>
+                            @endif
                             @if ($menang)
                                 <span class="badge win">Pemenang</span>
                             @endif
