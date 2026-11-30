@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\EnsureRole::class,
         ]);
 
+        // percayai proxy hosting (Railway) supaya Laravel tahu request aslinya HTTPS,
+        // jadi url() dan asset() menghasilkan https:// dan cookie secure terkirim
+        $middleware->trustProxies(at: '*');
+
         // header keamanan dipasang di SEMUA respons, termasuk halaman error 404/419
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
     })
