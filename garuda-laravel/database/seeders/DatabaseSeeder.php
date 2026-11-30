@@ -12,6 +12,14 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        // dipanggil tiap deploy (migrate --seed), jadi lewati kalau data contoh sudah ada
+        // supaya tidak dobel atau gagal karena email user kembar
+        if (User::query()->exists()) {
+            $this->command?->info('Data contoh sudah ada, seeder dilewati.');
+
+            return;
+        }
+
         $this->call([
             CategorySeeder::class,
             UserSeeder::class,
