@@ -34,4 +34,10 @@ class User extends Authenticatable
     {
         return $this->hasMany(Bid::class, 'developer_id');
     }
+
+    // rating yang diterima user ini sebagai developer
+    public function ratingsReceived(): HasMany
+    {
+        return $this->hasMany(Rating::class, 'developer_id');
+    }
 }
