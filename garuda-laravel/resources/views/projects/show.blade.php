@@ -24,7 +24,7 @@
         <dd><time datetime="{{ $project->deadline->format('Y-m-d') }}">{{ $project->deadline->format('d-m-Y') }}</time></dd>
     </dl>
 
-    <p style="white-space: pre-line">{{ $project->description }}</p>
+    <p class="deskripsi">{{ $project->description }}</p>
 
     @if ($project->winningBid)
         <p>
