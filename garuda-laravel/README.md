@@ -108,3 +108,24 @@ Pengamanan lain yang sudah ada:
 - Klien hanya bisa memilih pemenang di proyeknya sendiri (cek pemilik, 403 kalau bukan), memakai `DB::transaction` + `lockForUpdate()` supaya tidak ada dua pemenang.
 - Admin tidak bisa mengubah peran atau menghapus akunnya sendiri.
 - Semua output Blade memakai `{{ }}` (otomatis di-escape, mencegah XSS).
+
+## Tugas 2: Keamanan dan Scan OWASP ZAP
+
+Hasil Automated Scan OWASP ZAP 2.17.1 ke `http://127.0.0.1:8000`: **0 High, 0 Medium**, 3 Low, 2 Informational. Komentar NIM terlihat di `resources/views/projects/show.blade.php` baris 27 (jendela kiri).
+
+![Hasil scan OWASP ZAP berdampingan dengan komentar NIM di kode](docs/tugas2-zap-scan.png)
+
+| Ancaman | Pengaman | Lokasi |
+|---|---|---|
+| SQL Injection | Query builder dan Eloquent dengan parameter binding, tanpa query mentah | `ProjectController.php` baris 20, `AuthController.php` baris 25 |
+| Stored XSS | Output Blade `{{ }}` (escape HTML) dan header Content-Security-Policy | `show.blade.php` baris 27, `app/Http/Middleware/SecurityHeaders.php` |
+| Password bocor | Hash bcrypt (cast `hashed`), password minimal 8 karakter berisi huruf dan angka | `app/Models/User.php`, `AuthController.php` (register) |
+| Session fixation | `session()->regenerate()` saat login; logout lewat POST dengan `invalidate()` dan `regenerateToken()` | `AuthController.php` |
+| CSRF | `@csrf` di semua form; request dari situs lain ditolak 419 | semua form Blade |
+| Brute force | Rate limit `throttle:5,1` di login dan register (429 Too Many Requests) | `routes/web.php` |
+| Clickjacking, MIME sniffing | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` di semua respons | `SecurityHeaders.php`, didaftarkan di `bootstrap/app.php` |
+
+Alert Low yang tersisa:
+- **Big Redirect Detected**: respons redirect Laravel hanya berisi teks "Redirecting to ...", tanpa data sensitif.
+- **Cookie No HttpOnly Flag**: cookie `XSRF-TOKEN` memang dibuat bisa dibaca JavaScript. Cookie sesi tetap HttpOnly.
+- **X-Content-Type-Options Header Missing**: muncul di file statis yang dilayani langsung oleh `php artisan serve` tanpa lewat middleware. Semua halaman Laravel sudah mengirim header ini.
