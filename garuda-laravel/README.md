@@ -3,7 +3,9 @@
 Dikerjakan oleh: NARENDRA WISNU MAHAPUTRA (252410102083) - Pemrograman Berbasis Web
 Refactor aplikasi lelang proyek IT **Garuda-Hub** dari PHP native satu file (`src/index.php`) menjadi aplikasi **Laravel** dengan pola **MVC** dan **Eloquent ORM**.
 
-Klien memasang proyek, developer mengajukan penawaran (bid), lalu klien memilih satu pemenang. Admin mengelola user dan proyek.
+Klien memasang proyek, developer mengajukan penawaran (bid), lalu klien memilih satu pemenang dan memberi rating ke developer pemenang. Admin mengelola user dan proyek.
+
+**Website live:** https://garudahub-production-f2921853.up.railway.app (deploy dari branch `main` ke Railway, lihat [Tugas 3](#tugas-3-operation-go-live)).
 
 ## Fitur
 
@@ -16,14 +18,15 @@ Klien memasang proyek, developer mengajukan penawaran (bid), lalu klien memilih 
 | F5 | Developer mengajukan penawaran, klien memilih pemenang | `POST /projects/{project}/bids`, `POST /projects/{project}/bids/{bid}/pick` |
 | F6 | Dasbor: "Proyek Saya" (klien) dan "Penawaran Saya" (developer) | `/dashboard` |
 | F7 | Panel admin: ubah peran, hapus user, hapus proyek | `/admin` |
+| F8 | Klien mengubah dan menghapus proyeknya sendiri | `/projects/{project}/edit`, `PUT` dan `DELETE /projects/{project}` |
+| F9 | Rating Developer: klien memberi 1 sampai 5 bintang + ulasan ke developer pemenang, rata-rata tampil di tabel penawaran | `POST /projects/{project}/rating` |
 
 ## Cara menjalankan (Laragon / Windows)
 
-1. Clone repo dan pindah ke branch `refactor/laravel`:
+1. Clone repo (branch `main`):
    ```
    git clone https://github.com/ayeen1/garudaHub.git
    cd garudaHub
-   git checkout refactor/laravel
    cd garuda-laravel
    ```
 2. Install dependency dan siapkan `.env`:
@@ -60,15 +63,15 @@ Untuk mengembalikan data ke kondisi awal: `php artisan migrate:fresh --seed`.
 | Klien | budi@example.com, siti@example.com, agus@example.com | klien123 |
 | Developer | dewi@example.com, eko@example.com, fitri@example.com, gilang@example.com | dev123 |
 
-> Hanya data dummy untuk pembelajaran. Jangan dipakai di server publik.
+> Hanya data dummy untuk pembelajaran. Website live memakai data contoh yang sama supaya bisa langsung dicoba.
 
 ## Struktur MVC
 
 | Lapisan | File |
 |---|---|
-| Model | `app/Models/User.php`, `Category.php`, `Project.php`, `Bid.php` |
-| Controller | `app/Http/Controllers/AuthController.php`, `ProjectController.php`, `BidController.php`, `DashboardController.php`, `AdminController.php` |
-| Validasi | `app/Http/Requests/StoreProjectRequest.php`, `StoreBidRequest.php` |
+| Model | `app/Models/User.php`, `Category.php`, `Project.php`, `Bid.php`, `Rating.php` |
+| Controller | `app/Http/Controllers/AuthController.php`, `ProjectController.php`, `BidController.php`, `RatingController.php`, `DashboardController.php`, `AdminController.php` |
+| Validasi | `app/Http/Requests/StoreProjectRequest.php`, `StoreBidRequest.php`, `StoreRatingRequest.php` |
 | Middleware | `app/Http/Middleware/EnsureRole.php` (alias `role`, didaftarkan di `bootstrap/app.php`) |
 | View | `resources/views/layouts/app.blade.php`, `projects/*`, `auth/*`, `dashboard.blade.php`, `admin/index.blade.php` |
 | Route | `routes/web.php` |
@@ -84,11 +87,14 @@ erDiagram
     CATEGORIES ||--o{ PROJECTS : "mengelompokkan"
     PROJECTS ||--o{ BIDS : "menerima"
     PROJECTS |o--o| BIDS : "pemenang (winning_bid_id)"
+    PROJECTS ||--o| RATINGS : "dinilai"
+    USERS ||--o{ RATINGS : "menerima (developer_id)"
 ```
 
 - Pemenang disimpan di `projects.winning_bid_id`, bukan flag `bids.is_winner`, jadi satu proyek pasti punya paling banyak satu pemenang.
 - `bids` punya `UNIQUE(project_id, developer_id)`: satu developer hanya bisa menawar sekali per proyek.
 - Status proyek: `open` (terbuka), `closed` (ditutup), `awarded` (ada pemenang).
+- `ratings` punya `UNIQUE(project_id)`: satu proyek hanya bisa dirating sekali, oleh kliennya, untuk developer pemenangnya.
 
 ## Perubahan utama dari versi lama
 
@@ -129,3 +135,37 @@ Alert Low yang tersisa:
 - **Big Redirect Detected**: respons redirect Laravel hanya berisi teks "Redirecting to ...", tanpa data sensitif.
 - **Cookie No HttpOnly Flag**: cookie `XSRF-TOKEN` memang dibuat bisa dibaca JavaScript. Cookie sesi tetap HttpOnly.
 - **X-Content-Type-Options Header Missing**: muncul di file statis yang dilayani langsung oleh `php artisan serve` tanpa lewat middleware. Semua halaman Laravel sudah mengirim header ini.
+
+## Tugas 3: Operation Go-Live
+
+**URL live:** https://garudahub-production-f2921853.up.railway.app
+
+### Alur Git
+
+1. Branch `operation-go-live` dibuat dari `refactor/laravel` (hasil tugas 1 dan 2).
+2. Fitur dikerjakan di branch itu dalam commit kecil: data rating, form rating + CRUD proyek, test, persiapan deploy.
+3. Branch digabung ke `main` dengan `git merge --no-ff` supaya commit merge terlihat di riwayat (`226aaf6`, lalu `415558b` untuk perbaikan deploy).
+4. Railway men-deploy dari branch `main`.
+
+### Fitur baru
+
+- **Rating Developer** (`RatingController`, `StoreRatingRequest`, tabel `ratings`): hanya klien pemilik proyek yang sudah ada pemenangnya yang bisa memberi rating, sekali per proyek. `developer_id` diambil dari pemenang di database, bukan dari input form, jadi rating tidak bisa diarahkan ke developer lain. Skor divalidasi `between:1,5` dan ulasan ditampilkan dengan `{{ }}` (aman XSS).
+- **Ubah dan hapus proyek** (melengkapi catatan tugas 1): hanya pemilik (selain itu 403). Proyek yang sudah ada pemenangnya tidak bisa diubah. Form dipakai bersama lewat `projects/_form.blade.php`.
+
+### Pengujian
+
+`php artisan test`: 15 test lulus, termasuk `tests/Feature/RatingTest.php` (7 test) dan `tests/Feature/ProjectCrudTest.php` (6 test): kasus berhasil, input tidak valid, akses orang lain ditolak 403, dan ulasan berisi tag script tampil sebagai teks.
+
+### Konfigurasi deploy (Railway)
+
+| Pengaturan | Nilai |
+|---|---|
+| Sumber | GitHub `ayeen1/garudaHub`, branch `main`, Root Directory `/garuda-laravel` |
+| Builder | Railpack (FrankenPHP, PHP 8.4 dari `composer.json`) |
+| Database | Service MySQL Railway, disambungkan lewat `DB_URL=${{MySQL.MYSQL_URL}}` |
+| Pre-deploy | `php artisan migrate --force --seed` (seeder otomatis dilewati kalau data sudah ada) |
+| Variabel penting | `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY` baru khusus server, `SESSION_SECURE_COOKIE=true`, `LOG_CHANNEL=stderr` |
+| HTTPS | Domain `*.up.railway.app`; `trustProxies` di `bootstrap/app.php` supaya Laravel tahu request aslinya HTTPS |
+
+Rahasia (`APP_KEY`, password database) hanya disimpan di variabel Railway, tidak pernah masuk repo. Template variabel ada di `.env.example`.
+
