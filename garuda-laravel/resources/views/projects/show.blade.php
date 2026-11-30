@@ -24,6 +24,7 @@
         <dd><time datetime="{{ $project->deadline->format('Y-m-d') }}">{{ $project->deadline->format('d-m-Y') }}</time></dd>
     </dl>
 
+    {{-- 252410102083 - Narendra Wisnu Mahaputra | Anti XSS: {{ }} mengubah < > " ' & jadi entity HTML, jadi script di deskripsi tampil sebagai teks. Jangan pakai {!! !!} --}}
     <p class="deskripsi">{{ $project->description }}</p>
 
     @if ($project->winningBid)

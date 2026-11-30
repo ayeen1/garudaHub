@@ -17,6 +17,7 @@ class ProjectController extends Controller
             ->withCount('bids')
             ->when($cari !== '', function ($query) use ($cari) {
                 $query->where(function ($q) use ($cari) {
+                    // 252410102083 - Narendra Wisnu Mahaputra | Anti SQL Injection: $cari tidak disambung ke teks SQL, tapi dikirim terpisah sebagai parameter binding (prepared statement)
                     $q->where('title', 'like', "%{$cari}%")
                       ->orWhereHas('category', fn ($k) => $k->where('name', 'like', "%{$cari}%"));
                 });
